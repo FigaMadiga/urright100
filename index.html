@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>You Are Right 100%</title>
+<meta name="claude:search" content="A one-picture personal web page showing a man riding a cartoon space car across a blue sky. Below the picture are a Share button and links to share the page on X, Facebook, LinkedIn, WhatsApp and email. Works like a simple social share landing page or meme page.">
+<meta property="og:title" content="You Are Right 100%">
+<meta property="og:type" content="website">
+<meta property="og:image" content="rocket.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#8fb8ec,#0b1a33);--ink:light-dark(#0b1a33,#f4f7ff);--btn:#e0322b;--chip:light-dark(#ffffff,#16284a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 "Fredoka",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:24px 16px 40px;gap:20px;overflow-x:clip}
+h1{margin:0;font-size:clamp(32px,7vw,48px);line-height:1.05;text-align:center}
+img{display:block;width:100%;max-width:440px;height:auto;max-height:70vh;object-fit:contain;border-radius:20px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+#share{font:inherit;font-size:20px;background:var(--btn);color:#fff;border:0;border-radius:999px;padding:14px 44px;min-height:52px;cursor:pointer}
+#share:focus-visible,.social a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.social{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:440px}
+.social a{background:var(--chip);color:var(--ink);text-decoration:none;border-radius:999px;padding:10px 18px;min-height:44px;display:inline-flex;align-items:center}
+#msg{min-height:1.5em;margin:0;font-size:14px}
+</style>
+</head>
+<body>
+<h1>You Are Right 100%</h1>
+<img src="rocket.jpg" alt="Hernan riding a cartoon space car across a blue sky">
+<button id="share" type="button">Share</button>
+<p id="msg" role="status"></p>
+<nav class="social" aria-label="Share on social media">
+<a id="s-x" target="_blank" rel="noopener">X</a>
+<a id="s-fb" target="_blank" rel="noopener">Facebook</a>
+<a id="s-li" target="_blank" rel="noopener">LinkedIn</a>
+<a id="s-wa" target="_blank" rel="noopener">WhatsApp</a>
+<a id="s-em">Email</a>
+</nav>
+<script>
+{
+const url=location.href.split('#')[0],text='You Are Right 100%',u=encodeURIComponent(url),t=encodeURIComponent(text);
+const links={'s-x':`https://twitter.com/intent/tweet?url=${u}&text=${t}`,'s-fb':`https://www.facebook.com/sharer/sharer.php?u=${u}`,'s-li':`https://www.linkedin.com/sharing/share-offsite/?url=${u}`,'s-wa':`https://wa.me/?text=${t}%20${u}`,'s-em':`mailto:?subject=${t}&body=${u}`};
+for(const id in links)document.getElementById(id).href=links[id];
+const msg=document.getElementById('msg');
+document.getElementById('share').addEventListener('click',async()=>{
+ try{if(navigator.share){await navigator.share({title:text,url});return}}catch(e){if(e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(url);msg.textContent='Link copied'}catch(e){msg.textContent=url}
+});
+}
+</script>
+</body>
+</html>
