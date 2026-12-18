@@ -232,34 +232,51 @@ function wrap(text,font,maxW){
  if(cur)out.push(cur);return out;
 }
 
-// Cut-paper cartoon arms, open for a hug, drawn around the face sticker (original drawing).
-function arm(s,w,h){
- const sx=s*w*.24,sy=h*.36,qx=s*w*1.02,qy=h*.58,hx=s*w*.96,hy=-h*.10;   // shoulder, curve, raised hand
- const path=()=>{ctx.beginPath();ctx.moveTo(sx,sy);ctx.quadraticCurveTo(qx,qy,hx,hy)};
- ctx.lineCap='round';ctx.lineJoin='round';
- path();ctx.lineWidth=w*.20+12;ctx.strokeStyle=INK;ctx.stroke();
- path();ctx.lineWidth=w*.20;ctx.strokeStyle=HOT;ctx.stroke();
- // open mitten hand: palm plus a thumb pointing in, toward the face
- ctx.save();ctx.translate(hx,hy-w*.06);ctx.rotate(-s*.25);
- ctx.beginPath();ctx.ellipse(-s*w*.12,w*.02,w*.075,w*.045,-s*.7,0,7);inked(SKIN,6);
- ctx.beginPath();ctx.ellipse(0,0,w*.12,w*.15,0,0,7);inked(SKIN,6);
+// Paper cut-out pieces, styled like the face sticker: flat colour, white cut edge, drop shadow.
+const EDGE=13;
+function cutout(shapes,fill){                     // shapes: functions that each build one path
+ ctx.save();ctx.shadowColor='rgba(26,37,128,.35)';ctx.shadowOffsetY=7;ctx.shadowBlur=0;
+ ctx.fillStyle='#fff';ctx.strokeStyle='#fff';ctx.lineWidth=EDGE*2;ctx.lineJoin='round';
+ for(const sh of shapes){sh();ctx.fill();ctx.stroke()}
  ctx.restore();
+ ctx.fillStyle=fill;for(const sh of shapes){sh();ctx.fill()}
 }
+function limb(x1,y1,x2,y2,t1,t2,fill){          // a tapered paper strip with rounded ends
+ const a=Math.atan2(y2-y1,x2-x1),nx=-Math.sin(a),ny=Math.cos(a);
+ cutout([
+  ()=>{ctx.beginPath();ctx.arc(x1,y1,t1/2,0,7)},
+  ()=>{ctx.beginPath();ctx.arc(x2,y2,t2/2,0,7)},
+  ()=>{ctx.beginPath();ctx.moveTo(x1+nx*t1/2,y1+ny*t1/2);ctx.lineTo(x2+nx*t2/2,y2+ny*t2/2);ctx.lineTo(x2-nx*t2/2,y2-ny*t2/2);ctx.lineTo(x1-nx*t1/2,y1-ny*t1/2);ctx.closePath()}
+ ],fill);
+}
+function hand(x,y,r,s,rot){                       // mitten: palm and thumb cut as one piece
+ const palm=()=>{ctx.beginPath();ctx.ellipse(x,y,r*.85,r,rot,0,7)};
+ const thumb=()=>{ctx.beginPath();ctx.ellipse(x-s*r*.85,y+r*.25,r*.48,r*.3,rot-s*.7,0,7)};
+ cutout([palm,thumb],SKIN);
+}
+function arms(w,h){
+ const t=w*.19;
+ for(const s of[-1,1]){
+  const sx=s*w*.32,sy=h*.30,ex=s*w*.80,ey=h*.34,wx=s*w*.94,wy=-h*.10;
+  limb(sx,sy,ex,ey,t*1.15,t*.95,HOT);              // upper arm (sleeve)
+  limb(ex,ey,wx,wy,t*.95,t*.72,HOT);               // forearm
+  hand(wx+s*w*.01,wy-t*.62,w*.13,s,s*.2);          // raised open hand
+ }
+}
+function paperHeart(x,y,size,rot){cutout([()=>heart(x,y,size,rot)],HOT)}
 function drawDefault(fx0,fy0,fw,fh){
  // sunburst sky behind the sticker
  const cx=fx0+fw/2,cy=fy0+fh*.56;
  ctx.fillStyle=SKY;ctx.fillRect(fx0,fy0,fw,fh);
  ctx.fillStyle=SKY2;for(let i=0;i<24;i+=2){ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,fw*1.2,i*Math.PI/12,(i+1)*Math.PI/12);ctx.closePath();ctx.fill()}
  if(!faceImg.naturalWidth)return;
- const h=Math.min(fh*.58,400),w=h*faceImg.naturalWidth/faceImg.naturalHeight,fyC=fy0+fh*.52;
+ const h=Math.min(fh*.56,390),w=h*faceImg.naturalWidth/faceImg.naturalHeight,fyC=fy0+fh*.54;
  ctx.save();ctx.translate(cx,fyC);ctx.rotate(-.05);
- ctx.shadowColor='rgba(26,37,128,.35)';ctx.shadowOffsetY=8;ctx.shadowBlur=0;
- arm(-1,w,h);arm(1,w,h);
- ctx.drawImage(faceImg,-w/2,-h/2,w,h);
- ctx.shadowColor='transparent';
- heart(0,-h*.66,88,-.12);inked(HOT,6);
- heart(-w*.78,-h*.46,46,-.4);inked(HOT,5);
- heart(w*.82,-h*.52,40,.35);inked(HOT,5);
+ arms(w,h);
+ ctx.save();ctx.shadowColor='rgba(26,37,128,.35)';ctx.shadowOffsetY=7;ctx.drawImage(faceImg,-w/2,-h/2,w,h);ctx.restore();
+ paperHeart(0,-h*.70,90,-.12);
+ paperHeart(-w*.80,-h*.55,50,-.4);
+ paperHeart(w*.84,-h*.60,44,.35);
  ctx.restore();
 }
 
