@@ -35,6 +35,7 @@
  --cloud:light-dark(rgba(255,255,255,.55),rgba(255,255,255,0));--star:light-dark(rgba(255,255,255,0),rgba(255,255,255,.8))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html{background:var(--sky1)}
 body{margin:0;min-height:100vh;min-height:100dvh;color:var(--ink);font:17px/1.5 "Fredoka",system-ui,sans-serif;overflow-x:clip;
  background:
@@ -46,16 +47,39 @@ body{margin:0;min-height:100vh;min-height:100dvh;color:var(--ink);font:17px/1.5 
   linear-gradient(180deg,var(--sky1),var(--sky2) 55%,var(--sky3)) fixed}
 main{display:flex;flex-direction:column;align-items:center;gap:18px;width:100%;max-width:460px;margin:0 auto;padding:clamp(20px,5vh,48px) 16px 40px}
 h1{margin:0;font-size:clamp(34px,9vw,52px);line-height:1.02;text-align:center;letter-spacing:-.01em;text-wrap:balance;text-shadow:0 2px 0 light-dark(rgba(255,255,255,.45),rgba(0,0,0,.35))}
-
 h1 span{color:light-dark(#a81c17,#ff8a7a)}
 .frame{margin:4px 0 6px;display:flex;justify-content:center;width:100%;animation:bob 5s ease-in-out infinite}
-.frame img{display:block;width:auto;max-width:100%;height:auto;max-height:58vh;max-height:58dvh;border-radius:24px;border:4px solid light-dark(#fff,rgba(255,255,255,.9));box-shadow:0 18px 40px -12px rgba(8,20,50,.5)}
+.frame img,.frame canvas{display:block;width:auto;max-width:100%;height:auto;max-height:52vh;max-height:52dvh;aspect-ratio:574/1024;border-radius:24px;border:4px solid light-dark(#fff,rgba(255,255,255,.9));box-shadow:0 18px 40px -12px rgba(8,20,50,.5)}
+.frame canvas{box-sizing:content-box;max-height:none;height:min(52vh - 8px,52dvh - 8px,(100vw - 40px)*1024/574);width:auto}
+.frame canvas[hidden],.frame img[hidden]{display:none}
+.frame.editing{animation:none}
+.frame.editing canvas{cursor:grab;touch-action:none}
+.frame.editing canvas:active{cursor:grabbing}
+.frame canvas:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(-.6deg)}50%{transform:translateY(-10px) rotate(.6deg)}}
 @media (prefers-reduced-motion:reduce){.frame{animation:none}}
 #share{font:inherit;font-size:22px;display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:320px;min-height:60px;padding:12px 32px;background:var(--btn);color:#fff;border:0;border-radius:999px;cursor:pointer;box-shadow:0 6px 0 #8f1913,0 12px 24px -8px rgba(143,25,19,.6);transition:transform .12s,box-shadow .12s,background .12s}
 #share:hover{background:var(--btn-hi)}
 #share:active{transform:translateY(4px);box-shadow:0 2px 0 #8f1913,0 6px 14px -8px rgba(143,25,19,.6)}
 @media (prefers-reduced-motion:reduce){#share{transition:none}}
+.make{width:100%;display:grid;gap:12px;padding:14px;border-radius:18px;background:var(--chip);border:1px solid var(--chip-line);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.make label.t{display:block;font-size:15px;margin:0 0 4px}
+.legend{display:flex;align-items:center;border-radius:12px;border:2px solid light-dark(#7d8db0,#5d6f99);background:light-dark(#fff,#0b1a33);padding:0 0 0 12px}
+.legend:focus-within{outline:3px solid var(--ink);outline-offset:2px}
+.legend span{white-space:nowrap;color:var(--soft);font-size:15px}
+#about{flex:1;font:inherit;font-size:17px;min-height:46px;border:0;background:transparent;color:var(--ink);padding:8px 12px 8px 6px;outline:none;width:100%}
+.count{font-size:13px;color:var(--soft);text-align:right;margin:2px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn2{font:inherit;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:8px 16px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.btn2:hover{background:light-dark(rgba(11,26,51,.06),rgba(244,247,255,.08))}
+.btn2:focus-visible,#zoom:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#facefile{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+#facefile:focus-visible+label{outline:3px solid var(--ink);outline-offset:3px}
+.zoomrow{display:flex;align-items:center;gap:10px}
+.zoomrow[hidden]{display:none}
+#zoom{flex:1;min-height:44px;accent-color:var(--btn)}
+.note{margin:0;font-size:14px;color:var(--soft)}
+#save{width:100%;max-width:320px}
 #share svg{width:24px;height:24px;flex:none}
 #share:focus-visible,.social a:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
 #msg{min-height:1.5em;margin:-6px 0 0;font-size:15px;text-align:center;color:var(--soft);overflow-wrap:anywhere}
@@ -69,8 +93,30 @@ h1 span{color:light-dark(#a81c17,#ff8a7a)}
 <body>
 <main>
 <h1>You Are Right <span>100%</span></h1>
-<div class="frame"><img src="rocket.jpg" width="574" height="1024" alt="Hernan riding a cartoon space car across a blue sky"></div>
+<div class="frame" id="frame">
+<img id="pic" src="rocket.jpg" width="574" height="1024" alt="Hernan riding a cartoon space car across a blue sky">
+<canvas id="cv" width="1148" height="2048" role="img" aria-label="Hernan riding a cartoon space car across a blue sky" aria-describedby="movehint" hidden></canvas>
+</div>
+<section class="make" aria-labelledby="make-h">
+<h2 id="make-h" style="margin:0;font-size:18px">Make it yours</h2>
+<div>
+<label class="t" for="about">Add a legend</label>
+<div class="legend"><span aria-hidden="true">…right about</span><input id="about" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="XYZ" aria-describedby="count"></div>
+<p class="count" id="count" aria-live="polite">60 characters left</p>
+</div>
+<div class="row">
+<input id="facefile" type="file" accept="image/*">
+<label for="facefile" class="btn2"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.2 2.1 1.8 3.5 1.8s2.5-.6 3.5-1.8M9 9.5h.01M15 9.5h.01"/></svg>Use your face</label>
+<button id="reset" class="btn2" type="button" hidden>Reset</button>
+</div>
+<div class="zoomrow" id="zoomrow" hidden>
+<label for="zoom">Zoom</label>
+<input id="zoom" type="range" min="0.5" max="4" step="0.01" value="1">
+</div>
+<p class="note" id="movehint">Your photo stays on your device. It is never uploaded or put in the link.<span id="movetip" hidden> Drag the picture (or use the arrow keys on it) to line up your face; pinch or use the slider to zoom.</span></p>
+</section>
 <button id="share" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share</button>
+<button id="save" class="btn2" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Save picture</button>
 <p id="msg" role="status"></p>
 <p class="or" aria-hidden="true">or send it on</p>
 <nav class="social" aria-label="Share on social media">
@@ -83,14 +129,158 @@ h1 span{color:light-dark(#a81c17,#ff8a7a)}
 </main>
 <script>
 {
-const url=location.href.split('#')[0],text='You Are Right 100%',u=encodeURIComponent(url),t=encodeURIComponent(text);
-const links={'s-x':`https://twitter.com/intent/tweet?url=${u}&text=${t}`,'s-fb':`https://www.facebook.com/sharer/sharer.php?u=${u}`,'s-li':`https://www.linkedin.com/sharing/share-offsite/?url=${u}`,'s-wa':`https://wa.me/?text=${t}%20${u}`,'s-em':`mailto:?subject=${t}&body=${u}`};
-for(const id in links)document.getElementById(id).href=links[id];
-const msg=document.getElementById('msg');
-document.getElementById('share').addEventListener('click',async()=>{
- try{if(navigator.share){await navigator.share({title:text,url});return}}catch(e){if(e.name==='AbortError')return}
+const $=id=>document.getElementById(id);
+const TITLE='You Are Right 100%',LEAD='You are a hundred percent right about ',MAX=60,PARAM='about';
+const BASE_ALT='Hernan riding a cartoon space car across a blue sky';
+const W=574,H=1024,S=2;                           // picture size; canvas draws at 2x
+const FACE={x:283,y:400,rx:54,ry:70};             // oval over the original cutout
+const msg=$('msg'),cv=$('cv'),ctx=cv.getContext('2d'),pic=$('pic'),about=$('about'),frame=$('frame');
+
+// Untrusted text (URL or input) -> plain string: no control/bidi chars, single spaces, max 60 characters.
+function clean(v){
+ v=String(v||'').replace(/[\u0000-\u001f\u007f-\u009f‎‏‪-‮⁦-⁩]/g,' ').replace(/\s+/g,' ').replace(/^ /,'');
+ return Array.from(v).slice(0,MAX).join('');
+}
+const legend=()=>clean(about.value).trim();
+const line=()=>legend()?LEAD+legend():'';
+
+// ---- link (legend travels as ?about=...; the face never does)
+function pageUrl(){
+ const u=new URL(location.pathname,location.origin);
+ if(legend())u.searchParams.set(PARAM,legend());
+ return u.href;
+}
+function updateLinks(){
+ const url=pageUrl(),text=line()||TITLE,u=encodeURIComponent(url),t=encodeURIComponent(text);
+ const links={'s-x':`https://twitter.com/intent/tweet?url=${u}&text=${t}`,'s-fb':`https://www.facebook.com/sharer/sharer.php?u=${u}`,'s-li':`https://www.linkedin.com/sharing/share-offsite/?url=${u}`,'s-wa':`https://wa.me/?text=${t}%20${u}`,'s-em':`mailto:?subject=${encodeURIComponent(TITLE)}&body=${t}%0A${u}`};
+ for(const id in links)$(id).href=links[id];
+ if(location.href.split('#')[0]!==url)history.replaceState(null,'',url);
+}
+
+// ---- face
+let face=null,fz=1,fx=0,fy=0;                    // photo (canvas, upright), zoom, offset in picture px
+async function loadFace(file){
+ if(!file)return;
+ if(!/^image\//.test(file.type)){msg.textContent='Please choose an image file.';return}
+ let src;
+ try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}
+ catch(e){src=await new Promise((res,rej)=>{const i=new Image(),u=URL.createObjectURL(file);i.onload=()=>{URL.revokeObjectURL(u);res(i)};i.onerror=()=>{URL.revokeObjectURL(u);rej(e)};i.src=u})}
+ const k=Math.min(1,1024/Math.max(src.width,src.height)),c=document.createElement('canvas');
+ c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+ if(src.close)src.close();
+ face=c;fz=1;fx=0;fy=0;$('zoom').value=1;
+ $('reset').hidden=false;$('zoomrow').hidden=false;$('movetip').hidden=false;
+ frame.classList.add('editing');cv.tabIndex=0;
+ msg.textContent='Your photo is in. Drag to move it, zoom to fit.';
+ draw();
+}
+function resetFace(){
+ face=null;$('facefile').value='';$('reset').hidden=true;$('zoomrow').hidden=true;$('movetip').hidden=true;
+ frame.classList.remove('editing');cv.removeAttribute('tabindex');msg.textContent='Original face is back.';draw();
+}
+
+// ---- drawing
+const base=new Image();base.src='rocket.jpg';
+function wrap(text,size,maxW){
+ ctx.font=`600 ${size}px Fredoka, system-ui, sans-serif`;
+ const out=[];let cur='';
+ for(const word of text.split(' ')){
+  const tryLine=cur?cur+' '+word:word;
+  if(ctx.measureText(tryLine).width<=maxW){cur=tryLine;continue}
+  if(cur)out.push(cur);cur='';
+  if(ctx.measureText(word).width<=maxW){cur=word;continue}
+  for(const ch of Array.from(word)){if(ctx.measureText(cur+ch).width>maxW&&cur){out.push(cur);cur=''}cur+=ch}
+ }
+ if(cur)out.push(cur);return out;
+}
+function draw(){
+ if(!base.complete||!base.naturalWidth)return;
+ ctx.setTransform(S,0,0,S,0,0);
+ ctx.drawImage(base,0,0,W,H);
+ if(face){
+  const s=Math.max(2*FACE.rx/face.width,2*FACE.ry/face.height)*fz,w=face.width*s,h=face.height*s;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=8;ctx.shadowOffsetY=2;
+  ctx.beginPath();ctx.ellipse(FACE.x,FACE.y,FACE.rx+4,FACE.ry+4,0,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.restore();
+  ctx.save();ctx.beginPath();ctx.ellipse(FACE.x,FACE.y,FACE.rx,FACE.ry,0,0,7);ctx.clip();
+  ctx.drawImage(face,FACE.x+fx-w/2,FACE.y+fy-h/2,w,h);ctx.restore();
+ }
+ const text=line();
+ if(text){
+  let size=46,lines;
+  do{lines=wrap(text,size,W-56);if(lines.length<=4)break;size-=2}while(size>18);
+  const lh=size*1.15,top=835-(lines.length*lh)/2+lh/2;
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+  lines.forEach((l,i)=>{const y=top+i*lh;ctx.lineWidth=size*.24;ctx.strokeStyle='#0b1a33';ctx.strokeText(l,W/2,y);ctx.fillStyle='#fff';ctx.fillText(l,W/2,y)});
+ }
+ let alt=BASE_ALT;
+ if(face)alt+=', with the visitor’s photo pasted over his face';
+ if(text)alt+=`, captioned “${text}”`;
+ cv.setAttribute('aria-label',alt);
+ blob=null;clearTimeout(bt);bt=setTimeout(makeBlob,250);
+}
+let blob=null,bt=0;
+function makeBlob(){return new Promise(r=>cv.toBlob(b=>{blob=b;r(b)},'image/jpeg',.92))}
+let raf=0;const redraw=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)};
+
+// ---- input wiring
+function onLegend(){
+ const v=clean(about.value);if(v!==about.value){const p=about.selectionStart;about.value=v;try{about.setSelectionRange(p,p)}catch(e){}}
+ $('count').textContent=`${MAX-Array.from(v).length} characters left`;
+ updateLinks();redraw();
+}
+about.addEventListener('input',onLegend);
+about.addEventListener('keydown',e=>{if(e.key==='Enter')about.blur()});
+$('facefile').addEventListener('change',e=>loadFace(e.target.files[0]).catch(()=>{msg.textContent='Could not open that image.'}));
+$('reset').addEventListener('click',resetFace);
+$('zoom').addEventListener('input',e=>{fz=+e.target.value;redraw()});
+
+// drag + pinch (pointer events), arrow keys
+const pts=new Map();let pinch0=0,z0=1;
+const scale=()=>W/cv.clientWidth;
+cv.addEventListener('pointerdown',e=>{if(!face)return;cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2){const[a,b]=[...pts.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);z0=fz}});
+cv.addEventListener('pointermove',e=>{
+ if(!face||!pts.has(e.pointerId))return;
+ const p=pts.get(e.pointerId),k=scale();
+ if(pts.size===1){fx+=(e.clientX-p.x)*k;fy+=(e.clientY-p.y)*k}
+ pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pts.size===2&&pinch0){const[a,b]=[...pts.values()];fz=Math.min(4,Math.max(.5,z0*Math.hypot(a.x-b.x,a.y-b.y)/pinch0));$('zoom').value=fz}
+ fx=Math.max(-200,Math.min(200,fx));fy=Math.max(-200,Math.min(200,fy));redraw();
+});
+const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch0=0};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('keydown',e=>{
+ if(!face)return;const d=e.shiftKey?10:2,m={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,-d],ArrowDown:[0,d]}[e.key];
+ if(m){e.preventDefault();fx+=m[0];fy+=m[1];redraw()}
+ if(e.key==='+'||e.key==='='){fz=Math.min(4,fz+.05);$('zoom').value=fz;redraw()}
+ if(e.key==='-'){fz=Math.max(.5,fz-.05);$('zoom').value=fz;redraw()}
+});
+
+// ---- getting it out
+const custom=()=>!!(face||legend());
+const fileName='you-are-right-100.jpg';
+$('save').addEventListener('click',async()=>{
+ const b=blob||await makeBlob();if(!b){msg.textContent='Could not make the picture.';return}
+ const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=fileName;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(u),4000);msg.textContent='Picture saved.';
+});
+$('share').addEventListener('click',async()=>{
+ const url=pageUrl(),text=line()||TITLE;
+ if(custom()&&blob&&navigator.canShare){
+  const file=new File([blob],fileName,{type:'image/jpeg'});
+  if(navigator.canShare({files:[file]})){
+   try{await navigator.share({files:[file],title:TITLE,text:text+' '+url});return}catch(e){if(e.name==='AbortError')return}
+  }
+ }
+ try{if(navigator.share){await navigator.share({title:TITLE,text,url});return}}catch(e){if(e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(url);msg.textContent='Link copied'}catch(e){msg.textContent=url}
 });
+
+// ---- start
+about.value=clean(new URLSearchParams(location.search).get(PARAM)).trim();
+onLegend();
+const ready=()=>{draw();cv.hidden=false;pic.hidden=true};
+const fontReady=document.fonts&&document.fonts.load?document.fonts.load('600 40px Fredoka').catch(()=>{}):Promise.resolve();
+Promise.all([base.decode().catch(()=>{}),fontReady]).then(()=>{if(base.naturalWidth)ready()});
 }
 </script>
 </body>
