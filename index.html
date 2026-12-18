@@ -143,7 +143,7 @@ body{margin:0;min-height:100dvh;background:var(--paper);color:var(--ink);font:40
 <input id="zoom" type="range" min="1" max="4" step="0.01" value="1">
 <button id="zoomin" class="icon-btn" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
 </div>
-<p class="hint" id="movetip" hidden>Drag the poster to move the photo. Pinch to zoom on a phone.</p>
+<p class="hint" id="movetip" hidden>Drag the picture to move the photo inside the face. Pinch to zoom on a phone.</p>
 <p class="hint">The photo stays on your device. It is never uploaded or put in the link.</p>
 </section>
 
@@ -257,6 +257,7 @@ function drawDefault(fx0,fy0,fw,fh){
  const h=Math.min(fh*.58,440),w=h*faceImg.naturalWidth/faceImg.naturalHeight;
  ctx.save();ctx.translate(cx,fy0+fh*.57);ctx.rotate(-.04);
  ctx.save();ctx.shadowColor='rgba(0,0,0,.22)';ctx.shadowOffsetY=8;ctx.drawImage(faceImg,-w/2,-h/2,w,h);ctx.restore();
+ if(photo)drawPhotoInFace(w,h);                   // only the face changes: rays, white cut edge and hearts stay
  paperHeart(0,-h*.70,150,-.1);
  paperHeart(-w*.86,-h*.36,120,-.35);
  paperHeart(w*.88,-h*.44,104,.3);
@@ -265,8 +266,27 @@ function drawDefault(fx0,fy0,fw,fh){
  ctx.restore();
 }
 
+// The visitor's photo fills only the face inside the sticker's white cut edge.
+// face-mask.png is face.png's shape shrunk by the white edge; FACE_BOX is its bounding box in face.png pixels.
+const FACE_BOX={x:30,y:31,w:523,h:560},faceLayer=document.createElement('canvas');
+function drawPhotoInFace(w,h){
+ const k=w/faceImg.naturalWidth,bx=FACE_BOX.x*k,by=FACE_BOX.y*k,bw=FACE_BOX.w*k,bh=FACE_BOX.h*k;
+ const s=Math.max(bw/photo.width,bh/photo.height)*fz,pw=photo.width*s,ph=photo.height*s;
+ fx=Math.max(-(pw-bw)/2,Math.min((pw-bw)/2,fx));fy=Math.max(-(ph-bh)/2,Math.min((ph-bh)/2,fy));
+ faceLayer.width=Math.round(w);faceLayer.height=Math.round(h);
+ const o=faceLayer.getContext('2d'),sx=faceLayer.width/w,sy=faceLayer.height/h;
+ o.setTransform(sx,0,0,sy,0,0);o.clearRect(0,0,w,h);
+ o.drawImage(photo,bx+bw/2+fx-pw/2,by+bh/2+fy-ph/2,pw,ph);
+ o.globalCompositeOperation='destination-in';
+ if(faceMask.naturalWidth)o.drawImage(faceMask,0,0,w,h);
+ else{o.beginPath();o.ellipse(bx+bw/2,by+bh/2,bw*.45,bh*.45,0,0,Math.PI*2);o.fill()}
+ o.globalCompositeOperation='source-over';
+ ctx.drawImage(faceLayer,-w/2,-h/2,w,h);
+}
+
 // ---- the poster
 const faceImg=new Image();faceImg.src='face.png';
+const faceMask=new Image();faceMask.src='face-mask.png';
 function draw(){
  ctx.setTransform(1,0,0,1,0,0);
  ctx.fillStyle='#fff';ctx.fillRect(0,0,CW,CH);
@@ -277,11 +297,7 @@ function draw(){
  // the picture panel, square corners, thin black rule
  const text=legend(),fx0=90,fy0=410,fw=CW-180,fh=text?690:800;
  ctx.save();ctx.beginPath();ctx.rect(fx0,fy0,fw,fh);ctx.clip();
- if(photo){
-  const s=Math.max(fw/photo.width,fh/photo.height)*fz,w=photo.width*s,h=photo.height*s;
-  fx=Math.max(-(w-fw)/2,Math.min((w-fw)/2,fx));fy=Math.max(-(h-fh)/2,Math.min((h-fh)/2,fy));
-  ctx.drawImage(photo,fx0+fw/2+fx-w/2,fy0+fh/2+fy-h/2,w,h);
- }else drawDefault(fx0,fy0,fw,fh);
+ drawDefault(fx0,fy0,fw,fh);
  ctx.restore();
  ctx.lineWidth=4;ctx.strokeStyle=INK;ctx.strokeRect(fx0,fy0,fw,fh);
  // caption, magazine-cartoon style
@@ -361,7 +377,7 @@ $('share').addEventListener('click',async()=>{
 about.value=clean(new URLSearchParams(location.search).get(PARAM)).trim();
 onLegend();
 const fontsReady=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 40px "Libre Caslon Text"'),document.fonts.load('italic 400 40px "Libre Caslon Text"'),document.fonts.load('400 24px "Atkinson Hyperlegible"')]).catch(()=>{}):Promise.resolve();
-Promise.all([faceImg.decode().catch(()=>{}),fontsReady]).then(()=>{draw();cv.hidden=false;pic.hidden=true});
+Promise.all([faceImg.decode().catch(()=>{}),faceMask.decode().catch(()=>{}),fontsReady]).then(()=>{draw();cv.hidden=false;pic.hidden=true});
 }
 </script>
 </body>
