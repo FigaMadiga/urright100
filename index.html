@@ -69,6 +69,8 @@ body{margin:0;min-height:100dvh;background:var(--paper);color:var(--ink);font:40
 .intro{display:grid;gap:8px;padding-bottom:22px;border-bottom:1px solid var(--rule)}
 .intro h2{margin:0;font:400 26px/1.2 var(--serif);letter-spacing:-.005em}
 .intro p{margin:0;font:italic 400 19px/1.45 var(--serif)}
+.arrived{display:grid;gap:10px;justify-items:start;padding:14px 16px;border:1px solid var(--ink)}
+.arrived p{margin:0;font:400 16px/1.4 var(--sans)}
 
 /* Tools: small and quiet */
 .tool{display:grid;gap:8px}
@@ -100,7 +102,7 @@ body{margin:0;min-height:100dvh;background:var(--paper);color:var(--ink);font:40
 .share{display:grid;place-items:center;width:60px;height:60px;border:0;border-radius:50%;background:var(--ink);color:var(--paper);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 .share:hover{background:color-mix(in srgb,var(--ink) 85%,var(--paper))}
 .share svg{width:26px;height:26px}
-#msg{position:absolute;right:0;bottom:calc(100% + 10px);margin:0;padding:8px 14px;border-radius:999px;background:var(--ink);color:var(--paper);font:400 14px var(--sans);white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#msg{position:absolute;right:0;bottom:calc(100% + 10px);margin:0;padding:8px 14px;border-radius:999px;background:var(--ink);color:var(--paper);font:400 14px/1.35 var(--sans);width:max-content;max-width:min(360px,calc(100vw - 32px));border-radius:14px;overflow-wrap:anywhere;pointer-events:none}
 #msg:empty{display:none}
 
 .send{display:grid;gap:6px;padding-bottom:96px}
@@ -125,6 +127,11 @@ body{margin:0;min-height:100dvh;background:var(--paper);color:var(--ink);font:40
 <canvas id="cv" width="1080" height="1350" role="img" aria-label="A poster that says You are 100% right, with Hernan's face and red hearts" hidden></canvas>
 </div>
 <div class="side">
+<section class="arrived" id="arrived" aria-labelledby="arrived-h" hidden>
+<p id="arrived-h">Someone sent you this. You are 100% right.</p>
+<button id="makeown" class="btn main" type="button">Make your own</button>
+</section>
+
 <section class="intro" aria-labelledby="intro-h">
 <h2 id="intro-h">How do you feel when you are right?</h2>
 <p>Give the gift of being right to another person. Choose to be wrong, but happy.</p>
@@ -307,7 +314,7 @@ function draw(){
   ctx.fillStyle=INK;ctx.textAlign='center';ctx.textBaseline='top';ctx.font=SERIF(400,size,'italic');
   lines.forEach((l,i)=>ctx.fillText(l,CW/2,top+i*size*1.18));
  }
- ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.font='400 24px "Atkinson Hyperlegible", system-ui, sans-serif';ctx.fillStyle=GREY;
+ ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.font='700 28px "Atkinson Hyperlegible", system-ui, sans-serif';ctx.fillStyle=GREY;
  ctx.fillText('youareaahundredpercentright.com',CW/2,CH-40);
  cv.setAttribute('aria-label',`A poster that says \u201cYou are 100% right${text?' about '+text:''}\u201d, with ${photo?'the visitor\u2019s photo':'Hernan\u2019s face and red hearts'}`);
  blob=null;clearTimeout(bt);bt=setTimeout(makeBlob,250);
@@ -358,14 +365,17 @@ const fileName='you-are-100-right.jpg';
 async function download(){
  const b=blob||await makeBlob();if(!b){say('The poster could not be made. Try again.');return}
  const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=fileName;document.body.appendChild(a);a.click();a.remove();
- setTimeout(()=>URL.revokeObjectURL(u),4000);say('Poster downloaded. Send it from your files.');
+ setTimeout(()=>URL.revokeObjectURL(u),4000);
+ let copied=false;try{await navigator.clipboard.writeText(pageUrl());copied=true}catch(e){}
+ say(copied?'Poster downloaded and link copied. Send both together.':'Poster downloaded. Send it with this link: '+pageUrl());
 }
 $('share').addEventListener('click',async()=>{
  const url=pageUrl(),text=line()||TITLE;
  if(custom()&&blob&&navigator.canShare){
   const file=new File([blob],fileName,{type:'image/jpeg'});
   if(navigator.canShare({files:[file]})){
-   try{await navigator.share({files:[file],title:TITLE,text:text+' '+url});return}catch(e){if(e.name==='AbortError')return}
+   // the link travels as the message under the picture
+   try{await navigator.share({files:[file],title:TITLE,text:text+'\n'+url});return}catch(e){if(e.name==='AbortError')return}
   }
  }
  if(custom()){await download();return}        // this device can't share pictures: keep the poster as a file
@@ -376,7 +386,13 @@ $('share').addEventListener('click',async()=>{
 // ---- start
 about.value=clean(new URLSearchParams(location.search).get(PARAM)).trim();
 onLegend();
-const fontsReady=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 40px "Libre Caslon Text"'),document.fonts.load('italic 400 40px "Libre Caslon Text"'),document.fonts.load('400 24px "Atkinson Hyperlegible"')]).catch(()=>{}):Promise.resolve();
+// opened from a shared link: offer to make your own
+if(legend()){$('arrived').hidden=false}
+$('makeown').addEventListener('click',()=>{
+ $('arrived').hidden=true;about.value='';onLegend();if(photo)resetPhoto();
+ about.focus();say('Type what they are right about, then share.');
+});
+const fontsReady=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 40px "Libre Caslon Text"'),document.fonts.load('italic 400 40px "Libre Caslon Text"'),document.fonts.load('700 28px "Atkinson Hyperlegible"')]).catch(()=>{}):Promise.resolve();
 Promise.all([faceImg.decode().catch(()=>{}),faceMask.decode().catch(()=>{}),fontsReady]).then(()=>{draw();cv.hidden=false;pic.hidden=true});
 }
 </script>
